@@ -19,6 +19,7 @@ import javax.crypto.spec.SecretKeySpec
 
 data class GeoPoint(val longitude: Double, val latitude: Double, val altitude: Double)
 data class SharedStatus(val bssid: String, val hasPassword: Boolean)
+data class PasswordCandidate(val password: String, val reference: String?)
 
 class ApiException(val code: Int, message: String) : Exception("接口 $code：$message")
 
@@ -31,9 +32,36 @@ class IdentityStore(context: Context) {
 
     fun reset(): String = newIdentity().also { preferences.edit().putString(KEY, it).apply() }
 
+    fun set(value: String) {
+        preferences.edit().putString(KEY, value).apply()
+    }
+
+    fun randomValue(): String = newIdentity()
+
     private fun newIdentity() = UUID.randomUUID().toString().replace("-", "").lowercase()
 
     private companion object { const val KEY = "installation_device_id" }
+}
+
+class AppSettingsStore(context: Context) {
+    private val preferences = context.getSharedPreferences("app-settings", Context.MODE_PRIVATE)
+
+    val termsAccepted: Boolean get() = preferences.getBoolean(KEY_TERMS_ACCEPTED, false)
+    val useRandomBeijingLocation: Boolean
+        get() = preferences.getBoolean(KEY_RANDOM_BEIJING_LOCATION, false)
+
+    fun setTermsAccepted(value: Boolean) {
+        preferences.edit().putBoolean(KEY_TERMS_ACCEPTED, value).apply()
+    }
+
+    fun setUseRandomBeijingLocation(value: Boolean) {
+        preferences.edit().putBoolean(KEY_RANDOM_BEIJING_LOCATION, value).apply()
+    }
+
+    private companion object {
+        const val KEY_TERMS_ACCEPTED = "terms_accepted"
+        const val KEY_RANDOM_BEIJING_LOCATION = "random_beijing_location"
+    }
 }
 
 class ProtocolClient(private val context: Context, private val identities: IdentityStore) {
@@ -56,15 +84,15 @@ class ProtocolClient(private val context: Context, private val identities: Ident
         }
     }
 
-    suspend fun fetchPassword(target: WifiNetwork, nearby: List<WifiNetwork>, wgs84: GeoPoint): String {
+    suspend fun fetchPasswords(target: WifiNetwork, nearby: List<WifiNetwork>, wgs84: GeoPoint): List<PasswordCandidate> {
         val active = ensureSession()
         return try {
-            fetchPasswordOnce(active, target, nearby, wgs84)
+            fetchPasswordsOnce(active, target, nearby, wgs84)
         } catch (error: ApiException) {
             if (error.code != -6) throw error
             Log.w(TAG, "spotInfo returned expired token; creating one fresh anonymous session")
             session = null
-            fetchPasswordOnce(ensureSession(), target, nearby, wgs84)
+            fetchPasswordsOnce(ensureSession(), target, nearby, wgs84)
         }
     }
 
@@ -116,12 +144,12 @@ class ProtocolClient(private val context: Context, private val identities: Ident
         }
     }
 
-    private suspend fun fetchPasswordOnce(
+    private suspend fun fetchPasswordsOnce(
         active: Session,
         target: WifiNetwork,
         nearby: List<WifiNetwork>,
         wgs84: GeoPoint
-    ): String {
+    ): List<PasswordCandidate> {
         val bd09 = CoordinateConverter.wgs84ToBd09(wgs84)
         val near = JSONArray().apply { nearby.take(100).forEach { put(nearRouter(it)) } }
         val request = JSONObject().apply {
@@ -146,10 +174,22 @@ class ProtocolClient(private val context: Context, private val identities: Ident
         )
         Log.d(TAG, "spotInfo encrypted arrays parsed passwords=${passwords.length()} references=${references.length()}")
         if (!data.has("3") || passwords.length() != references.length()) error("密码响应字段不完整")
-        for (index in 0 until passwords.length()) {
-            passwords.optString(index).takeIf { it.isNotEmpty() }?.let { return it }
+        val candidates = buildList {
+            for (index in 0 until passwords.length()) {
+                val password = passwords.opt(index) as? String ?: continue
+                if (password.isEmpty()) continue
+                val reference = references.opt(index).let { value ->
+                    when (value) {
+                        null, JSONObject.NULL -> null
+                        is JSONObject, is JSONArray -> value.toString()
+                        else -> value.toString()
+                    }
+                }
+                add(PasswordCandidate(password, reference))
+            }
         }
-        error("服务器未返回可用密码")
+        if (candidates.isEmpty()) error("服务器未返回可用密码")
+        return candidates
     }
 
     private suspend fun post(path: String, model: JSONObject, seed: String, token: String?): JSONObject =

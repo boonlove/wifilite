@@ -10,13 +10,7 @@ import android.net.wifi.WifiManager
 import android.os.Build
 import androidx.core.content.ContextCompat
 
-enum class Requirement(val title: String, val explanation: String, val action: String) {
-    PRECISE_LOCATION("需要精确位置权限", "扫描附近网络和获取当前位置需要精确位置权限。", "授予权限"),
-    NEARBY_DEVICES("需要附近设备权限", "允许 dev.wifilite 请求系统连接 Wi-Fi。", "授予权限"),
-    LOCATION_SERVICE("定位服务已关闭", "开启系统定位服务后可以继续扫描和定位。", "开启定位"),
-    WIFI("Wi-Fi 已关闭", "开启 Wi-Fi 后可以扫描和连接附近网络。", "开启 Wi-Fi"),
-    INTERNET("暂时无法联网", "共享状态和密码查询需要可访问互联网的连接。", "网络设置")
-}
+enum class Requirement { PRECISE_LOCATION, NEARBY_DEVICES, LOCATION_SERVICE, WIFI, INTERNET }
 
 data class SystemReadiness(
     val preciseLocation: Boolean = false,
@@ -25,14 +19,22 @@ data class SystemReadiness(
     val wifiEnabled: Boolean = false,
     val internetAvailable: Boolean = false
 ) {
-    fun missing(liveScan: Boolean, connecting: Boolean = false): List<Requirement> = buildList {
-        if (liveScan || connecting) {
-            if (!preciseLocation) add(Requirement.PRECISE_LOCATION)
-            if (!nearbyDevices) add(Requirement.NEARBY_DEVICES)
-            if (!locationEnabled) add(Requirement.LOCATION_SERVICE)
-            if (!wifiEnabled) add(Requirement.WIFI)
-        }
+    fun missingForScan(): List<Requirement> = buildList {
+        if (!preciseLocation) add(Requirement.PRECISE_LOCATION)
+        if (!nearbyDevices) add(Requirement.NEARBY_DEVICES)
+        if (!locationEnabled) add(Requirement.LOCATION_SERVICE)
+        if (!wifiEnabled) add(Requirement.WIFI)
         if (!internetAvailable) add(Requirement.INTERNET)
+    }
+
+    fun missingForInternet(): List<Requirement> =
+        if (internetAvailable) emptyList() else listOf(Requirement.INTERNET)
+
+    fun missingForConnection(): List<Requirement> = buildList {
+        if (!preciseLocation) add(Requirement.PRECISE_LOCATION)
+        if (!nearbyDevices) add(Requirement.NEARBY_DEVICES)
+        if (!locationEnabled) add(Requirement.LOCATION_SERVICE)
+        if (!wifiEnabled) add(Requirement.WIFI)
     }
 
     companion object {

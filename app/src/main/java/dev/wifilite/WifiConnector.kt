@@ -8,11 +8,17 @@ import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.wifi.WifiNetworkSpecifier
 
+sealed interface ConnectionEvent {
+    data object Available : ConnectionEvent
+    data object Unavailable : ConnectionEvent
+    data object Lost : ConnectionEvent
+}
+
 class WifiConnector(context: Context) {
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
     private var callback: ConnectivityManager.NetworkCallback? = null
 
-    fun request(network: WifiNetwork, password: String, onStatus: (String) -> Unit) {
+    fun request(network: WifiNetwork, password: String, onEvent: (ConnectionEvent) -> Unit) {
         if (network.capabilities.contains("WEP", true)) {
             error("Android 10 的系统请求网络接口不支持 WEP")
         }
@@ -32,21 +38,20 @@ class WifiConnector(context: Context) {
             .build()
         val created = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(available: Network) {
-                if (callback === this) onStatus("系统已连接 ${network.ssid}")
+                if (callback === this) onEvent(ConnectionEvent.Available)
             }
             override fun onUnavailable() {
                 if (callback === this) {
                     callback = null
-                    onStatus("未能连接 ${network.ssid}，可能已取消或网络不在附近。可再次点击获取并连接。")
+                    onEvent(ConnectionEvent.Unavailable)
                 }
             }
             override fun onLost(lost: Network) {
-                if (callback === this) onStatus("与 ${network.ssid} 的连接已断开")
+                if (callback === this) onEvent(ConnectionEvent.Lost)
             }
         }
         callback = created
         try {
-            onStatus("已请求系统连接 ${network.ssid}，请在系统弹窗中确认")
             connectivity.requestNetwork(request, created, 60_000)
         } catch (error: Exception) {
             callback = null
