@@ -38,6 +38,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.Info
@@ -251,8 +252,8 @@ private fun MainDestinationPage(
                 actions = {
                     if (destination == Destination.SNAPSHOTS) {
                         AppIconButton(
-                            Icons.Outlined.FileUpload,
-                            "导入快照 JSON",
+                            Icons.Outlined.FileDownload,
+                            "导入JSON快照",
                             { onAction(WifiAction.RequestSnapshotImport) },
                             enabled = state.snapshotLibrary is SnapshotLibraryState.Ready ||
                                 state.snapshotLibrary is SnapshotLibraryState.Failure
@@ -299,7 +300,7 @@ private fun SnapshotDetailPage(
                 navigationIcon = {
                     AppIconButton(
                         Icons.AutoMirrored.Filled.ArrowBack,
-                        "返回快照列表",
+                        "返回",
                         { onAction(WifiAction.CloseSnapshot) },
                         Modifier.size(40.dp)
                     )

@@ -25,10 +25,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ListAlt
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Key
+import androidx.compose.material.icons.outlined.ListAlt
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Settings
@@ -67,11 +69,30 @@ import dev.wifilite.presentation.NetworkItem
 internal data class RequirementCopy(val title: String, val supporting: String, val action: String)
 
 internal fun requirementCopy(requirement: Requirement): RequirementCopy = when (requirement) {
-    Requirement.PRECISE_LOCATION -> RequirementCopy("允许精确位置", "扫描 Wi-Fi 和读取当前位置需要此权限", "授予权限")
-    Requirement.NEARBY_DEVICES -> RequirementCopy("允许附近设备", "Android 13 及以上连接 Wi-Fi 需要此权限", "授予权限")
-    Requirement.LOCATION_SERVICE -> RequirementCopy("开启定位服务", "系统开启定位后才能返回 Wi-Fi 扫描结果", "去开启")
+    Requirement.PRECISE_LOCATION -> RequirementCopy(
+        "允许精确位置",
+        "扫描 Wi-Fi 和读取当前位置需要此权限",
+        "授予权限"
+    )
+
+    Requirement.NEARBY_DEVICES -> RequirementCopy(
+        "允许附近设备",
+        "Android 13 及以上连接 Wi-Fi 需要此权限",
+        "授予权限"
+    )
+
+    Requirement.LOCATION_SERVICE -> RequirementCopy(
+        "开启定位服务",
+        "系统开启定位后才能返回 Wi-Fi 扫描结果",
+        "去开启"
+    )
+
     Requirement.WIFI -> RequirementCopy("开启 Wi-Fi", "扫描和系统连接请求需要 Wi-Fi", "去开启")
-    Requirement.INTERNET -> RequirementCopy("连接互联网", "查询共享状态和获取密码需要网络", "网络设置")
+    Requirement.INTERNET -> RequirementCopy(
+        "连接互联网",
+        "查询共享状态和获取密码需要网络",
+        "网络设置"
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -87,7 +108,12 @@ internal fun RequirementScreen(
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         FeatureCard(copy.title, Modifier.padding(24.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Outlined.Settings, null, Modifier.size(64.dp), tint = MaterialTheme.colorScheme.primary)
+                Icon(
+                    Icons.Outlined.Settings,
+                    null,
+                    Modifier.size(64.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
                 Text(
                     copy.supporting,
                     style = MaterialTheme.typography.bodyLarge,
@@ -118,7 +144,10 @@ internal fun RequirementScreen(
                         }
                     }
                 }
-                TextButton(onClick = onCancel, modifier = Modifier.padding(top = 4.dp)) { Text("取消操作") }
+                TextButton(
+                    onClick = onCancel,
+                    modifier = Modifier.padding(top = 4.dp)
+                ) { Text("取消操作") }
             }
         }
     }
@@ -140,7 +169,11 @@ internal fun StageScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             ContainedLoadingIndicator(Modifier.size(60.dp))
-            Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+            Text(
+                title,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.SemiBold
+            )
             Text(
                 supporting,
                 style = MaterialTheme.typography.bodyLarge,
@@ -161,10 +194,17 @@ internal fun FailureScreen(
 ) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 32.dp),
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(Icons.Outlined.ErrorOutline, null, Modifier.size(80.dp), tint = MaterialTheme.colorScheme.error)
+            Icon(
+                Icons.Outlined.ErrorOutline,
+                null,
+                Modifier.size(80.dp),
+                tint = MaterialTheme.colorScheme.error
+            )
             Text(
                 title,
                 style = MaterialTheme.typography.headlineMedium,
@@ -196,7 +236,6 @@ internal fun NetworkResultsList(
     onFilter: (NetworkFilter) -> Unit,
     onFetchPasswords: (NetworkItem) -> Unit,
     modifier: Modifier = Modifier,
-    refreshing: Boolean = false,
     failure: String? = null,
     showFilters: Boolean = true
 ) {
@@ -207,8 +246,11 @@ internal fun NetworkResultsList(
     ) {
         item("header") { header() }
         item("progress") {
-            Box(Modifier.fillMaxWidth().height(8.dp), contentAlignment = Alignment.Center) {
-                if (refreshing) LinearWavyProgressIndicator(Modifier.fillMaxWidth().height(8.dp))
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(8.dp), contentAlignment = Alignment.Center
+            ) {
             }
         }
         if (failure != null) item("failure") {
@@ -217,12 +259,18 @@ internal fun NetworkResultsList(
                 color = MaterialTheme.colorScheme.errorContainer
             ) {
                 Row(
-                    Modifier.fillMaxWidth().padding(14.dp),
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(Icons.Outlined.ErrorOutline, null)
-                    Text(failure, Modifier.weight(1f), color = MaterialTheme.colorScheme.onErrorContainer)
+                    Text(
+                        failure,
+                        Modifier.weight(1f),
+                        color = MaterialTheme.colorScheme.onErrorContainer
+                    )
                 }
             }
         }
@@ -231,21 +279,26 @@ internal fun NetworkResultsList(
                 FilterChip(
                     selected = result.filter == NetworkFilter.ALL,
                     onClick = { onFilter(NetworkFilter.ALL) },
-                    label = { Text("全部 ${result.items.size}") }
+                    label = { Text("全部 ${result.items.size}") },
+                    leadingIcon = if (result.filter == NetworkFilter.ALL) {
+                        { Icon(Icons.AutoMirrored.Outlined.ListAlt, null, Modifier.size(18.dp)) }
+                    } else null
                 )
                 FilterChip(
                     selected = result.filter == NetworkFilter.SHARED,
                     onClick = { onFilter(NetworkFilter.SHARED) },
                     label = { Text("有共享 ${result.sharedCount}") },
                     leadingIcon = if (result.filter == NetworkFilter.SHARED) {
-                        { Icon(Icons.Outlined.CheckCircle, null, Modifier.size(18.dp)) }
+                        { Icon(Icons.Outlined.Key, null, Modifier.size(18.dp)) }
                     } else null
                 )
             }
         }
         if (result.visibleItems.isEmpty()) item("empty") {
             Column(
-                Modifier.fillParentMaxSize().padding(32.dp),
+                Modifier
+                    .fillParentMaxSize()
+                    .padding(32.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
@@ -256,7 +309,7 @@ internal fun NetworkResultsList(
                     tint = MaterialTheme.colorScheme.outlineVariant
                 )
                 Text(
-                    if (result.items.isEmpty()) "没有发现 Wi-Fi" else "没有共享密码的网络",
+                    if (result.items.isEmpty()) "没有发现任何WiFi" else "没有共享密码的网络",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp)
@@ -276,16 +329,30 @@ private fun NetworkListItem(
     modifier: Modifier = Modifier
 ) {
     val shared = item.hasSharedPassword == true
-    val targetColor = if (shared) MaterialTheme.colorScheme.tertiaryContainer else Color.Transparent
+    val targetColor = if (shared) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
     val container by animateColorAsState(targetColor, tween(220), label = "network-container")
-    val contentColor = if (shared) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurface
+    val contentColor =
+        if (shared) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
     Row(
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(container)
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(container)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(signalIcon(item.network.level), null, tint = contentColor, modifier = Modifier.size(24.dp))
-        Column(Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Icon(
+            signalIcon(item.network.level),
+            null,
+            tint = contentColor,
+            modifier = Modifier.size(24.dp)
+        )
+        Column(
+            Modifier
+                .weight(1f)
+                .padding(horizontal = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
             Text(
                 item.network.ssid,
                 style = MaterialTheme.typography.bodyLarge,
@@ -300,14 +367,13 @@ private fun NetworkListItem(
             ) {
                 MetaBadge(securityLabel(item.network.capabilities))
                 MetaBadge("${item.network.level} dBm")
-                MetaBadge(
+                if (item.hasSharedPassword != null) MetaBadge(
                     when (item.hasSharedPassword) {
                         true -> "有共享密码"
                         false -> "无共享密码"
-                        null -> "尚未查询"
                     },
-                    containerColor = if (shared) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.surfaceContainer,
-                    contentColor = if (shared) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant
+                    containerColor = if (shared) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
+                    contentColor = if (shared) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Text(
@@ -326,9 +392,7 @@ private fun NetworkListItem(
                     onClick = { onFetchPasswords(item) },
                     contentPadding = PaddingValues(horizontal = 16.dp)
                 ) {
-                    Icon(Icons.Outlined.Key, null, Modifier.size(16.dp))
-                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                    Text("密码")
+                    Text("获取密码")
                 }
             }
         }

@@ -18,23 +18,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.DriveFileRenameOutline
-import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Place
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.ContainedLoadingIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -111,7 +106,9 @@ private fun SnapshotList(
         if (failure != null) item("failure") {
             Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.errorContainer) {
                 Row(
-                    Modifier.fillMaxWidth().padding(14.dp),
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(failure, Modifier.weight(1f), color = MaterialTheme.colorScheme.onErrorContainer)
@@ -121,7 +118,9 @@ private fun SnapshotList(
         }
         if (snapshots.isEmpty() && !writing) item("empty") {
             Column(
-                Modifier.fillParentMaxSize().padding(32.dp),
+                Modifier
+                    .fillParentMaxSize()
+                    .padding(32.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
@@ -161,14 +160,18 @@ private fun SnapshotCard(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        modifier = modifier.fillMaxWidth().clickable(enabled = !writing) {
-            onAction(WifiAction.OpenSnapshot(snapshot.id))
-        },
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(enabled = !writing) {
+                onAction(WifiAction.OpenSnapshot(snapshot.id))
+            },
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(12.dp),
+            Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -216,38 +219,40 @@ internal fun SnapshotActionsMenu(
             { expanded = true },
             enabled = enabled
         )
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                text = { Text("重命名") },
-                leadingIcon = { Icon(Icons.Outlined.DriveFileRenameOutline, null) },
-                onClick = {
-                    expanded = false
-                    onAction(WifiAction.RequestSnapshotRename(snapshot.id))
-                }
-            )
-            DropdownMenuItem(
-                text = { Text("导出 JSON") },
-                leadingIcon = { Icon(Icons.Outlined.FileDownload, null) },
-                onClick = {
-                    expanded = false
-                    onAction(WifiAction.ExportSnapshot(snapshot.id))
-                }
-            )
-            DropdownMenuItem(
-                text = { Text("删除", color = MaterialTheme.colorScheme.error) },
-                leadingIcon = {
-                    Icon(
-                        Icons.Outlined.DeleteOutline,
-                        null,
-                        tint = MaterialTheme.colorScheme.error
+        ExpressiveMenuGroup(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            groups = listOf(
+                ExpressiveMenuGroup(
+                    items = listOf(
+                        ExpressiveMenuItem(
+                            "重命名",
+                            Icons.Outlined.DriveFileRenameOutline,
+                            onClick = {
+                                expanded = false
+                                onAction(WifiAction.RequestSnapshotRename(snapshot.id))
+                            }
+                        ),
+                        ExpressiveMenuItem(
+                            "导出JSON",
+                            Icons.Outlined.FileUpload,
+                            onClick = {
+                                expanded = false
+                                onAction(WifiAction.ExportSnapshot(snapshot.id))
+                            }
+                        ),
+                        ExpressiveMenuItem(
+                            "删除",
+                            Icons.Outlined.DeleteOutline,
+                            onClick = {
+                                expanded = false
+                                onAction(WifiAction.RequestSnapshotDelete(snapshot.id))
+                            }
+                        ),
                     )
-                },
-                onClick = {
-                    expanded = false
-                    onAction(WifiAction.RequestSnapshotDelete(snapshot.id))
-                }
-            )
-        }
+                )
+            ),
+        )
     }
 }
 
@@ -311,7 +316,6 @@ private fun SnapshotResults(
 ) {
     NetworkResultsList(
         result = result,
-        refreshing = refreshing,
         failure = failure,
         showFilters = queried,
         onFilter = { onAction(WifiAction.SetSnapshotFilter(it)) },
@@ -326,19 +330,10 @@ private fun SnapshotResults(
             }
         },
         header = {
-            FeatureCard(
-                title = "保存的环境",
-                trailing = {
-                    AppIconButton(
-                        Icons.Outlined.Info,
-                        "快照详情",
-                        { onAction(WifiAction.ShowEnvironmentDetails(snapshot.name, result.environment)) }
-                    )
-                }
-            ) {
+            FeatureCard{
                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(
-                        if (queried) "${result.sharedCount} 个可用" else "${snapshot.networks.size} 个网络",
+                        if (queried) "${result.sharedCount}个可用" else "${snapshot.networks.size} 个网络",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary
@@ -348,21 +343,23 @@ private fun SnapshotResults(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Text(
-                        if (queried) "已使用保存的定位和网络重新查询" else "使用保存的定位和网络查询共享状态",
+                    if (queried) Text(
+                        "已使用保存的定位和网络重新查询",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    AppIconButton(
+                        Icons.Outlined.Info,
+                        "快照详情",
+                        { onAction(WifiAction.ShowEnvironmentDetails(snapshot.name, result.environment)) }
+                    )
+                    Spacer(Modifier.weight(1f))
                     FilledTonalButton(
                         onClick = { onAction(WifiAction.QueryOpenSnapshot) },
                         enabled = !refreshing
-                    ) {
-                        Icon(Icons.Outlined.Refresh, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                        Text(if (queried) "重新查询" else "查询共享状态")
-                    }
+                    ) { Text(if (queried) "重新查询" else "查询共享状态") }
                 }
             }
         }

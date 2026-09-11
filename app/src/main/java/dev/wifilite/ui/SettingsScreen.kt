@@ -98,8 +98,8 @@ internal fun SettingsScreen(
                 listOf {
                     SettingsItem(
                         icon = Icons.Outlined.LocationOff,
-                        title = "不使用真实位置",
-                        description = "请求时生成以北京中心为均值的随机位置；不修改显示与快照",
+                        title = "使用随机位置",
+                        description = "不向服务器发送真实位置信息",
                         iconContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
                         iconContentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                         trailing = {

@@ -38,9 +38,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -62,7 +64,8 @@ internal fun ConnectionSheet(state: ConnectionState, onAction: (WifiAction) -> U
         onDismissRequest = { onAction(WifiAction.DismissConnection) },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+
     ) {
         AnimatedContent(
             targetState = state,
@@ -154,7 +157,7 @@ private fun ConnectionSheetContent(state: ConnectionState, onAction: (WifiAction
                     color = MaterialTheme.colorScheme.secondaryContainer
                 ) {
                     Text(
-                        "请在 Android 弹窗中确认本次网络连接。",
+                        "请在弹窗中确认本次网络连接",
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.fillMaxWidth().padding(16.dp)
                     )
@@ -222,11 +225,6 @@ private fun PasswordList(
     selectable: Boolean,
     onAction: (WifiAction) -> Unit
 ) {
-    Text(
-        "服务器返回 ${selection.candidates.size} 个密码",
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold
-    )
     LazyColumn(
         Modifier.fillMaxWidth().heightIn(max = 360.dp).selectableGroup(),
         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -256,7 +254,7 @@ private fun PasswordList(
                     RadioButton(selected = selected, onClick = null, enabled = selectable)
                     Column(Modifier.weight(1f).padding(start = 10.dp)) {
                         Text(
-                            "密码 ${index + 1}",
+                            "密码${index + 1}",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -265,13 +263,6 @@ private fun PasswordList(
                                 candidate.password,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Medium
-                            )
-                        }
-                        candidate.reference?.takeIf { it.isNotBlank() }?.let { reference ->
-                            Text(
-                                reference,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }

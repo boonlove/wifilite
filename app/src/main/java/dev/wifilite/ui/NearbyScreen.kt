@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -58,28 +59,32 @@ internal fun NearbyScreen(
                 onResolve = { onAction(WifiAction.ResolveRequirement(it)) },
                 onCancel = { onAction(WifiAction.CancelOperation) }
             )
+
             is NearbyState.Scanning -> StageScreen(
                 Icons.Outlined.WifiFind,
-                "正在扫描并获取位置",
-                "同时等待 Wi-Fi 扫描结果和当前位置",
+                "正在扫描并定位",
+                "等待扫描结果及定位结果",
                 onCancel = { onAction(WifiAction.CancelOperation) }
             )
+
             is NearbyState.Locating -> StageScreen(
                 Icons.Outlined.LocationOn,
-                "正在确认当前位置",
-                "已发现 ${current.networkCount} 个网络",
+                "正在定位",
+                "已发现${current.networkCount}个网络",
                 onCancel = { onAction(WifiAction.CancelOperation) }
             )
+
             is NearbyState.Querying -> {
                 current.previous?.let {
                     LiveResults(it, onAction, refreshing = true)
                 } ?: StageScreen(
                     Icons.Outlined.Refresh,
-                    "正在查询共享状态",
-                    "正在检查 ${current.environment.networks.size} 个网络",
+                    "正在请求列表",
+                    "正在检查${current.environment.networks.size}个网络",
                     onCancel = { onAction(WifiAction.CancelOperation) }
                 )
             }
+
             is NearbyState.Results -> LiveResults(current.result, onAction)
             is NearbyState.Failure -> {
                 current.previous?.let {
@@ -101,33 +106,33 @@ internal fun NearbyScreen(
 @Composable
 private fun NearbyIdle(onAction: (WifiAction) -> Unit) {
     Column(
-        Modifier.fillMaxSize().padding(32.dp),
+        Modifier
+            .fillMaxSize()
+            .padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Icon(
-            Icons.Outlined.Wifi,
+            Icons.Outlined.WifiFind,
             null,
             Modifier.size(90.dp),
-            tint = MaterialTheme.colorScheme.outlineVariant
+            tint = MaterialTheme.colorScheme.outline
         )
         Text(
-            "查找附近可连接的 Wi-Fi",
+            "查找附近可用WiFi",
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 24.dp)
         )
         Text(
-            "点击后将按需请求权限，并同时扫描网络和获取位置",
+            "扫描附近网络并定位请求列表",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 8.dp, bottom = 24.dp)
         )
         Button(onClick = { onAction(WifiAction.Scan) }) {
-            Icon(Icons.Outlined.WifiFind, null)
-            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
             Text("开始扫描")
         }
     }
@@ -142,32 +147,30 @@ private fun LiveResults(
 ) {
     NetworkResultsList(
         result = result,
-        refreshing = refreshing,
         failure = failure,
         onFilter = { onAction(WifiAction.SetLiveFilter(it)) },
         onFetchPasswords = {
             onAction(WifiAction.FetchPasswords(EnvironmentSource.Live, it.network.bssid))
         },
         header = {
-            FeatureCard(
-                title = "实时环境",
-                trailing = {
-                    AppIconButton(
-                        Icons.Outlined.Info,
-                        "环境详情",
-                        { onAction(WifiAction.ShowEnvironmentDetails("实时环境", result.environment)) }
-                    )
-                }
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            FeatureCard {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                    modifier = Modifier.padding(top = 4.dp)
+                ) {
                     Text(
-                        "${result.sharedCount} 个可用",
+                        "${result.sharedCount}个可用",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        "共 ${result.items.size} 个网络 · ${formatTimestamp(result.environment.capturedAt)}",
+                        "共${result.items.size}个网络",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        "扫描于${formatTimestamp(result.environment.capturedAt)}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -176,20 +179,17 @@ private fun LiveResults(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    FilledTonalButton(
-                        onClick = { onAction(WifiAction.Scan) },
-                        enabled = !refreshing
-                    ) {
-                        Icon(Icons.Outlined.WifiFind, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                        Text("重新扫描")
-                    }
-                    Spacer(Modifier.weight(1f))
                     AppIconButton(
-                        Icons.Outlined.Refresh,
-                        "刷新共享状态",
-                        { onAction(WifiAction.RefreshLiveStatus) },
-                        enabled = !refreshing && result.items.isNotEmpty()
+                        Icons.Outlined.Info,
+                        "环境详情",
+                        {
+                            onAction(
+                                WifiAction.ShowEnvironmentDetails(
+                                    "实时环境",
+                                    result.environment
+                                )
+                            )
+                        }
                     )
                     AppIconButton(
                         Icons.Outlined.Save,
@@ -197,6 +197,13 @@ private fun LiveResults(
                         { onAction(WifiAction.OpenSaveSnapshot) },
                         enabled = !refreshing && result.items.isNotEmpty()
                     )
+                    Spacer(Modifier.weight(1f))
+                    FilledTonalButton(
+                        onClick = { onAction(WifiAction.Scan) },
+                        enabled = !refreshing
+                    ) {
+                        Text("重新扫描")
+                    }
                 }
             }
         }
