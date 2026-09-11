@@ -127,7 +127,6 @@ data class AppUiState(
     val identity: String,
     val useRandomBeijingLocation: Boolean,
     val termsAccepted: Boolean,
-    val scanRequirements: List<Requirement>,
     val destination: Destination = Destination.NEARBY,
     val nearby: NearbyState = NearbyState.Idle,
     val snapshotLibrary: SnapshotLibraryState = SnapshotLibraryState.Loading,

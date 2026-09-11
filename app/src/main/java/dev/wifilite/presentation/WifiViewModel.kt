@@ -55,8 +55,7 @@ class WifiViewModel(application: Application) : AndroidViewModel(application) {
         AppUiState(
             identity = identities.getOrCreate(),
             useRandomBeijingLocation = settings.useRandomBeijingLocation,
-            termsAccepted = settings.termsAccepted,
-            scanRequirements = readiness.missingForScan()
+            termsAccepted = settings.termsAccepted
         )
     )
     val state = mutableState.asStateFlow()
@@ -66,6 +65,7 @@ class WifiViewModel(application: Application) : AndroidViewModel(application) {
     private var foreground = false
     private var pending: PendingAction? = null
     private var running: PendingAction? = null
+    private var resolvingScanRequirement: Requirement? = null
     private var operation: Job? = null
     private var storageJob: Job? = null
 
@@ -74,7 +74,11 @@ class WifiViewModel(application: Application) : AndroidViewModel(application) {
     fun systemChanged(resumed: Boolean) {
         foreground = resumed
         readiness = SystemReadiness.read(getApplication())
-        mutableState.update { it.copy(scanRequirements = readiness.missingForScan()) }
+        if (pending is PendingAction.LiveScan &&
+            resolvingScanRequirement !in readiness.missingForScan()
+        ) {
+            resolvingScanRequirement = null
+        }
         if (pending != null) continuePending()
     }
 
@@ -87,7 +91,7 @@ class WifiViewModel(application: Application) : AndroidViewModel(application) {
             is WifiAction.Navigate -> mutableState.update {
                 it.copy(destination = action.destination, overlay = null)
             }
-            WifiAction.Scan -> enqueue(PendingAction.LiveScan(currentLiveResult()))
+            WifiAction.Scan -> startLiveScan()
             WifiAction.RefreshLiveStatus -> currentLiveResult()?.let {
                 enqueue(PendingAction.LiveRefresh(it))
             }
@@ -159,19 +163,40 @@ class WifiViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         pending = action
+        if (action is PendingAction.LiveScan) resolvingScanRequirement = null
         readiness = SystemReadiness.read(getApplication())
-        mutableState.update { it.copy(scanRequirements = readiness.missingForScan()) }
         continuePending()
+    }
+
+    private fun startLiveScan() {
+        if (operation?.isActive == true) {
+            showSnackbar("当前操作完成后再试")
+            return
+        }
+        if (pending is PendingAction.LiveScan) {
+            resolvingScanRequirement = null
+            continuePending()
+        } else {
+            enqueue(PendingAction.LiveScan(currentLiveResult()))
+        }
     }
 
     private fun continuePending() {
         val action = pending ?: return
         val missing = requirementsFor(action)
         if (missing.isNotEmpty()) {
-            renderBlocked(action, missing)
+            if (action is PendingAction.LiveScan) {
+                if (foreground && resolvingScanRequirement == null) {
+                    resolvingScanRequirement = missing.first()
+                    mutableEffects.tryEmit(WifiEffect.ResolveRequirement(missing.first()))
+                }
+            } else {
+                renderBlocked(action, missing)
+            }
             return
         }
         if (!foreground) return
+        resolvingScanRequirement = null
         pending = null
         running = action
         operation = viewModelScope.launch {
@@ -403,6 +428,7 @@ class WifiViewModel(application: Application) : AndroidViewModel(application) {
     private fun cancelOperation() {
         val action = running ?: pending ?: return
         pending = null
+        resolvingScanRequirement = null
         operation?.cancel()
         operation = null
         running = null

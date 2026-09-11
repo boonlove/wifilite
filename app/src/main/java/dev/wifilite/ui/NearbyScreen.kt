@@ -37,29 +37,20 @@ import dev.wifilite.presentation.EnvironmentSource
 import dev.wifilite.presentation.NearbyState
 import dev.wifilite.presentation.OperationStage
 import dev.wifilite.presentation.WifiAction
-import dev.wifilite.Requirement
 
 @Composable
 internal fun NearbyScreen(
     state: NearbyState,
-    requirements: List<Requirement>,
     onAction: (WifiAction) -> Unit,
     modifier: Modifier = Modifier
 ) {
     AnimatedContent(
-        targetState = requirements to state,
+        targetState = state,
         modifier = modifier.fillMaxSize(),
-        contentKey = { (missing, nearby) -> missing.firstOrNull() ?: nearby::class },
+        contentKey = { it::class },
         transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(220)) },
         label = "nearby-state"
-    ) { (missing, current) ->
-        if (missing.isNotEmpty()) {
-            ScanRequirementScreen(
-                requirements = missing,
-                onResolve = { onAction(WifiAction.ResolveRequirement(it)) }
-            )
-            return@AnimatedContent
-        }
+    ) { current ->
         when (current) {
             NearbyState.Idle -> NearbyIdle(onAction)
             is NearbyState.Blocked -> RequirementScreen(
@@ -128,7 +119,7 @@ private fun NearbyIdle(onAction: (WifiAction) -> Unit) {
             modifier = Modifier.padding(top = 24.dp)
         )
         Text(
-            "扫描时会同时取得当前位置，完成后自动查询共享状态",
+            "点击后将按需请求权限，并同时扫描网络和获取位置",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

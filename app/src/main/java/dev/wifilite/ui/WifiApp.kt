@@ -88,6 +88,7 @@ import dev.wifilite.Requirement
 import dev.wifilite.presentation.AppUiState
 import dev.wifilite.presentation.Destination
 import dev.wifilite.presentation.OverlayState
+import dev.wifilite.presentation.SnapshotDetailState
 import dev.wifilite.presentation.SnapshotLibraryState
 import dev.wifilite.presentation.WifiAction
 import dev.wifilite.presentation.WifiEffect
@@ -134,14 +135,23 @@ fun WifiApp(
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         AnimatedContent(
-            targetState = showingSnapshot,
-            transitionSpec = { secondaryPageTransition(initialState, targetState) },
+            targetState = state.snapshotDetail.takeIf {
+                state.destination == Destination.SNAPSHOTS
+            },
+            contentKey = { detail -> detail?.snapshot?.id ?: "main-navigation" },
+            transitionSpec = {
+                secondaryPageTransition(initialState != null, targetState != null)
+            },
             label = "snapshot-depth",
             modifier = Modifier.fillMaxSize()
-        ) { detailVisible ->
-            if (detailVisible) {
-                stateHolder.SaveableStateProvider("snapshot-detail") {
-                    SnapshotDetailPage(state, onAction)
+        ) { detail ->
+            if (detail != null) {
+                stateHolder.SaveableStateProvider("snapshot-detail-${detail.snapshot.id}") {
+                    SnapshotDetailPage(
+                        detail = detail,
+                        snapshotLibrary = state.snapshotLibrary,
+                        onAction = onAction
+                    )
                 }
             } else {
                 stateHolder.SaveableStateProvider("main-navigation") {
@@ -255,7 +265,6 @@ private fun MainDestinationPage(
         when (destination) {
             Destination.NEARBY -> NearbyScreen(
                 state = state.nearby,
-                requirements = state.scanRequirements,
                 onAction = onAction,
                 modifier = Modifier.padding(padding)
             )
@@ -271,8 +280,11 @@ private fun MainDestinationPage(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SnapshotDetailPage(state: AppUiState, onAction: (WifiAction) -> Unit) {
-    val detail = state.snapshotDetail ?: return
+private fun SnapshotDetailPage(
+    detail: SnapshotDetailState,
+    snapshotLibrary: SnapshotLibraryState,
+    onAction: (WifiAction) -> Unit
+) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -296,7 +308,7 @@ private fun SnapshotDetailPage(state: AppUiState, onAction: (WifiAction) -> Unit
                     SnapshotActionsMenu(
                         detail.snapshot,
                         onAction,
-                        enabled = state.snapshotLibrary !is SnapshotLibraryState.Writing
+                        enabled = snapshotLibrary !is SnapshotLibraryState.Writing
                     )
                 }
             )
