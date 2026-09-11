@@ -18,6 +18,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -47,19 +49,20 @@ class WifiViewModel(application: Application) : AndroidViewModel(application) {
     private val storage = SnapshotStore(application)
     private val settings = AppSettingsStore(application)
     private val locationRandom = SecureRandom()
+    private var readiness = SystemReadiness.read(application)
 
     private val mutableState = MutableStateFlow(
         AppUiState(
             identity = identities.getOrCreate(),
             useRandomBeijingLocation = settings.useRandomBeijingLocation,
-            termsAccepted = settings.termsAccepted
+            termsAccepted = settings.termsAccepted,
+            scanRequirements = readiness.missingForScan()
         )
     )
     val state = mutableState.asStateFlow()
     private val mutableEffects = MutableSharedFlow<WifiEffect>(extraBufferCapacity = 8)
     val effects = mutableEffects.asSharedFlow()
 
-    private var readiness = SystemReadiness.read(application)
     private var foreground = false
     private var pending: PendingAction? = null
     private var running: PendingAction? = null
@@ -71,6 +74,7 @@ class WifiViewModel(application: Application) : AndroidViewModel(application) {
     fun systemChanged(resumed: Boolean) {
         foreground = resumed
         readiness = SystemReadiness.read(getApplication())
+        mutableState.update { it.copy(scanRequirements = readiness.missingForScan()) }
         if (pending != null) continuePending()
     }
 
@@ -156,6 +160,7 @@ class WifiViewModel(application: Application) : AndroidViewModel(application) {
         }
         pending = action
         readiness = SystemReadiness.read(getApplication())
+        mutableState.update { it.copy(scanRequirements = readiness.missingForScan()) }
         continuePending()
     }
 
@@ -203,15 +208,12 @@ class WifiViewModel(application: Application) : AndroidViewModel(application) {
         mutableState.update { current ->
             when (action) {
                 is PendingAction.LiveScan -> current.copy(
-                    destination = Destination.NEARBY,
                     nearby = NearbyState.Blocked(missing, action.previous)
                 )
                 is PendingAction.LiveRefresh -> current.copy(
-                    destination = Destination.NEARBY,
                     nearby = NearbyState.Blocked(missing, action.result)
                 )
                 is PendingAction.SnapshotQuery -> current.copy(
-                    destination = Destination.SNAPSHOTS,
                     snapshotDetail = current.snapshotDetail?.takeIf {
                         it.snapshot.id == action.snapshotId
                     }?.copy(query = SnapshotQueryState.Blocked(missing, action.previous))
@@ -228,24 +230,23 @@ class WifiViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private suspend fun scanLive(action: PendingAction.LiveScan) {
+    private suspend fun scanLive(action: PendingAction.LiveScan) = coroutineScope {
         connector.release()
         mutableState.update {
-            it.copy(destination = Destination.NEARBY, connection = ConnectionState.Idle,
+            it.copy(connection = ConnectionState.Idle,
                 nearby = NearbyState.Scanning(action.previous))
         }
-        val networks = scanner.scan()
+        val networksTask = async { scanner.scan() }
+        val locationTask = async { scanner.currentLocation() }
+        val networks = networksTask.await()
+        val location = locationTask.await()
         val capturedAt = System.currentTimeMillis()
-        mutableState.update {
-            it.copy(nearby = NearbyState.Locating(networks.size, action.previous))
-        }
-        val location = scanner.currentLocation()
         val environment = WifiEnvironment(location, capturedAt, networks)
         if (networks.isEmpty()) {
             mutableState.update {
                 it.copy(nearby = NearbyState.Results(EnvironmentResult(environment, emptyList())))
             }
-            return
+            return@coroutineScope
         }
         mutableState.update {
             it.copy(nearby = NearbyState.Querying(environment, action.previous))
@@ -256,8 +257,7 @@ class WifiViewModel(application: Application) : AndroidViewModel(application) {
 
     private suspend fun refreshLive(action: PendingAction.LiveRefresh) {
         mutableState.update {
-            it.copy(destination = Destination.NEARBY,
-                nearby = NearbyState.Querying(action.result.environment, action.result))
+            it.copy(nearby = NearbyState.Querying(action.result.environment, action.result))
         }
         val result = queryEnvironment(action.result.environment, action.result.filter)
         mutableState.update { it.copy(nearby = NearbyState.Results(result)) }
@@ -268,8 +268,7 @@ class WifiViewModel(application: Application) : AndroidViewModel(application) {
             it.snapshot.id == action.snapshotId
         } ?: error("快照已经不存在")
         mutableState.update { current ->
-            current.copy(destination = Destination.SNAPSHOTS,
-                snapshotDetail = detail.copy(query = SnapshotQueryState.Querying(action.previous)))
+            current.copy(snapshotDetail = detail.copy(query = SnapshotQueryState.Querying(action.previous)))
         }
         val environment = detail.snapshot.asEnvironment()
         val result = queryEnvironment(environment, action.previous?.filter ?: NetworkFilter.ALL)

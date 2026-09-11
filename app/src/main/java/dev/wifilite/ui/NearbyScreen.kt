@@ -37,20 +37,29 @@ import dev.wifilite.presentation.EnvironmentSource
 import dev.wifilite.presentation.NearbyState
 import dev.wifilite.presentation.OperationStage
 import dev.wifilite.presentation.WifiAction
+import dev.wifilite.Requirement
 
 @Composable
 internal fun NearbyScreen(
     state: NearbyState,
+    requirements: List<Requirement>,
     onAction: (WifiAction) -> Unit,
     modifier: Modifier = Modifier
 ) {
     AnimatedContent(
-        targetState = state,
+        targetState = requirements to state,
         modifier = modifier.fillMaxSize(),
-        contentKey = { it::class },
+        contentKey = { (missing, nearby) -> missing.firstOrNull() ?: nearby::class },
         transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(220)) },
         label = "nearby-state"
-    ) { current ->
+    ) { (missing, current) ->
+        if (missing.isNotEmpty()) {
+            ScanRequirementScreen(
+                requirements = missing,
+                onResolve = { onAction(WifiAction.ResolveRequirement(it)) }
+            )
+            return@AnimatedContent
+        }
         when (current) {
             NearbyState.Idle -> NearbyIdle(onAction)
             is NearbyState.Blocked -> RequirementScreen(
@@ -60,8 +69,8 @@ internal fun NearbyScreen(
             )
             is NearbyState.Scanning -> StageScreen(
                 Icons.Outlined.WifiFind,
-                "正在扫描附近网络",
-                "等待 Android 返回本次扫描结果",
+                "正在扫描并获取位置",
+                "同时等待 Wi-Fi 扫描结果和当前位置",
                 onCancel = { onAction(WifiAction.CancelOperation) }
             )
             is NearbyState.Locating -> StageScreen(
@@ -119,7 +128,7 @@ private fun NearbyIdle(onAction: (WifiAction) -> Unit) {
             modifier = Modifier.padding(top = 24.dp)
         )
         Text(
-            "扫描完成后会取得当前位置，并自动查询共享状态",
+            "扫描时会同时取得当前位置，完成后自动查询共享状态",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

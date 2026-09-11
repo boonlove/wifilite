@@ -77,7 +77,7 @@ class MainActivity : ComponentActivity() {
     ) { results ->
         refreshSystemState()
         if (results.values.any { granted -> !granted }) {
-            model.showSnackbar("权限尚未开启，操作会在条件满足后继续")
+            model.showSnackbar("权限尚未开启，请允许后继续")
         }
     }
 

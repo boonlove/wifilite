@@ -74,6 +74,52 @@ internal fun requirementCopy(requirement: Requirement): RequirementCopy = when (
     Requirement.INTERNET -> RequirementCopy("连接互联网", "查询共享状态和获取密码需要网络", "网络设置")
 }
 
+@Composable
+internal fun ScanRequirementScreen(
+    requirements: List<Requirement>,
+    onResolve: (Requirement) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val current = requirements.firstOrNull() ?: return
+    val copy = requirementCopy(current)
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        FeatureCard(copy.title, Modifier.padding(24.dp)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(
+                    Icons.Outlined.Settings,
+                    null,
+                    Modifier.size(64.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    copy.supporting,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 20.dp)
+                )
+                Button(
+                    onClick = { onResolve(current) },
+                    modifier = Modifier.padding(top = 20.dp)
+                ) {
+                    Text(copy.action)
+                }
+                Text(
+                    if (requirements.size > 1) {
+                        "完成后继续下一项，还需 ${requirements.size - 1} 项"
+                    } else {
+                        "完成后即可开始扫描"
+                    },
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 16.dp)
+                )
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RequirementScreen(

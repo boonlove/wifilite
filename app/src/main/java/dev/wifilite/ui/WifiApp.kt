@@ -253,7 +253,12 @@ private fun MainDestinationPage(
         }
     ) { padding ->
         when (destination) {
-            Destination.NEARBY -> NearbyScreen(state.nearby, onAction, Modifier.padding(padding))
+            Destination.NEARBY -> NearbyScreen(
+                state = state.nearby,
+                requirements = state.scanRequirements,
+                onAction = onAction,
+                modifier = Modifier.padding(padding)
+            )
             Destination.SNAPSHOTS -> SnapshotLibraryScreen(
                 state.snapshotLibrary,
                 onAction,
