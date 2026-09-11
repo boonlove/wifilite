@@ -110,6 +110,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        window.isNavigationBarContrastEnforced = false //小米设备导航栏修复
         setContent {
             WifiTheme {
                 val state by model.state.collectAsStateWithLifecycle()

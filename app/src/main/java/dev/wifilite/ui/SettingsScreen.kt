@@ -18,7 +18,6 @@ import androidx.compose.material.icons.outlined.LocationOff
 import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -40,7 +39,7 @@ import dev.wifilite.presentation.WifiAction
 
 internal const val UserAgreementUrl = "https://static.ttwifi.net/wnys/policy_wikey_jisu.html"
 internal const val PrivacyPolicyUrl = "https://static.ttwifi.net/wnys/i/privacy.html"
-internal const val ProjectSourceUrl = "https://github.com/"
+internal const val ProjectSourceUrl = "https://github.com/bszapp/wifilite"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -140,7 +139,7 @@ internal fun SettingsScreen(
                         SettingsItem(
                             icon = Icons.Outlined.Code,
                             title = "项目源码",
-                            description = "在 GitHub 官网查看",
+                            description = ProjectSourceUrl,
                             onClick = { onAction(WifiAction.OpenExternalUrl(ProjectSourceUrl)) }
                         )
                     }

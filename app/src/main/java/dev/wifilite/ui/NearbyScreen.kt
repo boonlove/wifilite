@@ -5,7 +5,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,16 +12,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Save
-import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material.icons.outlined.WifiFind
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -61,14 +57,12 @@ internal fun NearbyScreen(
             )
 
             is NearbyState.Scanning -> StageScreen(
-                Icons.Outlined.WifiFind,
                 "正在扫描并定位",
                 "等待扫描结果及定位结果",
                 onCancel = { onAction(WifiAction.CancelOperation) }
             )
 
             is NearbyState.Locating -> StageScreen(
-                Icons.Outlined.LocationOn,
                 "正在定位",
                 "已发现${current.networkCount}个网络",
                 onCancel = { onAction(WifiAction.CancelOperation) }
@@ -78,7 +72,6 @@ internal fun NearbyScreen(
                 current.previous?.let {
                     LiveResults(it, onAction, refreshing = true)
                 } ?: StageScreen(
-                    Icons.Outlined.Refresh,
                     "正在请求列表",
                     "正在检查${current.environment.networks.size}个网络",
                     onCancel = { onAction(WifiAction.CancelOperation) }
