@@ -42,6 +42,25 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    signingConfigs {
+        val storeFilePath = getSigningConfig("storeFile").toString()
+        val storePassword = getSigningConfig("storePassword")
+        val keyAlias = getSigningConfig("keyAlias")
+        val keyPassword = getSigningConfig("keyPassword")
+        val hasSigning = rootProject.file(storeFilePath).exists() && storePassword != null && keyAlias != null && keyPassword != null
+        if (hasSigning) {
+            create("release") {
+                this.storeFile = rootProject.file(storeFilePath)
+                this.storePassword = storePassword
+                this.keyAlias = keyAlias
+                this.keyPassword = keyPassword
+                enableV1Signing = false
+                enableV2Signing = true
+                enableV3Signing = true
+                enableV4Signing = false
+            }
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = true
