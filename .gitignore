@@ -10,5 +10,9 @@ out/
 captures/
 .externalNativeBuild/
 .cxx/
-/gradle/wrapper/gradle-wrapper.jar
 /app/release/
+
+# ─── Secrets / Keys ──────────────────────────────────────
+*.jks
+*.keystore
+keystore.properties

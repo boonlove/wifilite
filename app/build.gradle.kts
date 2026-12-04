@@ -1,17 +1,41 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val androidMinSdkVersion: Int by rootProject.extra
+val androidTargetSdkVersion: Int by rootProject.extra
+val androidCompileSdkVersion: Int by rootProject.extra
+val androidNameSpace: String by  rootProject.extra
+val androidApplicationId: String by rootProject.extra
+val androidVersionCode: Int by rootProject.extra
+val androidVersionName: String by rootProject.extra
+
+fun getSigningConfig(key: String): String? {
+    val properties = Properties()
+    val keystorePropertiesFile = rootProject.file("keystore.properties")
+    if (keystorePropertiesFile.exists()) {
+        try {
+            properties.load(keystorePropertiesFile.inputStream())
+            return properties.getProperty(key)
+        } catch (e: Exception) {
+            println("Warning: 无法加载 keystore.properties 文件: ${e.message}")
+        }
+    }
+    return null
+}
+
 android {
-    namespace = "dev.wifilite"
-    compileSdk = 37
+    namespace = androidNameSpace
+    compileSdk = androidCompileSdkVersion
     defaultConfig {
-        applicationId = "dev.wifilite"
-        minSdk = 29
-        targetSdk = 37
-        versionCode = 2
-        versionName = "0.2.0"
+        applicationId = androidApplicationId
+        minSdk = androidMinSdkVersion
+        targetSdk = androidTargetSdkVersion
+        versionCode = androidVersionCode
+        versionName = androidVersionName
     }
     buildFeatures { compose = true }
     compileOptions {
@@ -23,8 +47,15 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release")
         }
     }
+}
+
+base {
+    archivesName.set(
+        "WifiLite-v${androidVersionName}-${androidVersionCode}"
+    )
 }
 
 dependencies {
